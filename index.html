@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가람시 시설 점검 일정</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2.5rem 1.25rem;
+    background: #f3f6f8;
+    color: #1b2730;
+    font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    word-break: keep-all;
+  }
+  main, footer { max-width: 42rem; margin: 0 auto; }
+  h1 { margin: 0 0 1.5rem; font-size: 1.875rem; line-height: 1.3; }
+  ol { margin: 0; padding: 0; list-style: none; }
+  li {
+    margin-bottom: 1rem;
+    padding: 1.25rem 1.5rem;
+    background: #fff;
+    border: 1px solid #cfd9e0;
+    border-radius: 0.5rem;
+  }
+  time { display: block; color: #0b5878; font-weight: 700; }
+  .name { display: block; font-size: 1.25rem; font-weight: 700; }
+  .status {
+    margin: 0.75rem 0 0;
+    padding-left: 0.75rem;
+    border-left: 0.375rem solid currentColor;
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .status.open { color: #1b6b3a; }
+  .status.part { color: #8a4b00; }
+  .status.closed { color: #a8201a; }
+  .detail { margin: 0.375rem 0 0; }
+  dl { margin: 0.75rem 0 0; padding-top: 0.75rem; border-top: 1px solid #cfd9e0; }
+  dl div { display: flex; flex-wrap: wrap; column-gap: 0.75rem; }
+  dt { color: #4b5a65; }
+  dd { margin: 0; font-weight: 700; }
+  footer { margin-top: 2rem; color: #4b5a65; font-size: 1rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>가람시 시설 점검 일정</h1>
+  <ol id="list"></ol>
+</main>
+<footer>가상의 자료로 만든 연습용 화면입니다</footer>
+<script>
+// ===== 일정 부분 시작: 담당 직원은 여기만 고칩니다 =====
+// - 따옴표(" ") 안의 글자만 고칩니다.
+// - 날짜는 2027-01-12, 시각은 10:00 모양으로 적습니다.
+// - 요일과 다음 정기 점검 날짜(6개월 뒤)는 자동으로 계산됩니다.
+// - 이용 여부는 이용 가능, 일부 이용, 이용 불가 가운데 하나만 적습니다.
+// - 설명은 자동으로 바뀌지 않습니다. 시각을 고치면 설명 속 시각도 확인합니다.
+const schedules = [
+  {
+    시설: "가람천 새빛교",
+    점검: "확인 점검",
+    날짜: "2027-01-12",
+    시각: "10:00",
+    이용: "이용 가능",
+    설명: "점검하는 날에도 이용할 수 있습니다",
+    부서: "도로과"
+  },
+  {
+    시설: "역전 육교",
+    점검: "정기 점검",
+    날짜: "2027-01-14",
+    시각: "10:00",
+    이용: "이용 불가",
+    설명: "10:00 ~ 12:00에는 이용할 수 없습니다",
+    부서: "도로과"
+  },
+  {
+    시설: "시청 앞 공영 주차장",
+    점검: "정기 점검",
+    날짜: "2027-01-19",
+    시각: "10:00",
+    이용: "일부 이용",
+    설명: "절반만 이용할 수 있습니다",
+    부서: "교통과"
+  }
+];
+// ===== 일정 부분 끝: 아래는 고치지 않습니다 =====
+
+const STATUS_CLASS = new Map([["이용 가능", "open"], ["일부 이용", "part"], ["이용 불가", "closed"]]);
+const DATE_ERROR = "날짜를 확인해 주세요";
+
+// 없는 날짜이거나 모양이 틀리면 null을 돌려준다
+function parseDate(text) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!m) return null;
+  const date = new Date(+m[1], +m[2] - 1, +m[3]);
+  return date.getMonth() === +m[2] - 1 && date.getDate() === +m[3] ? date : null;
+}
+
+// 6개월 뒤에 같은 날이 없으면 그달 마지막 날로 한다
+function sixMonthsLater(date) {
+  const year = date.getFullYear();
+  const month = date.getMonth() + 6;
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  return new Date(year, month, Math.min(date.getDate(), lastDay));
+}
+
+function formatDate(date) {
+  const day = "일월화수목금토"[date.getDay()];
+  return `${date.getFullYear()}. ${date.getMonth() + 1}. ${date.getDate()}.(${day})`;
+}
+
+function add(parent, tag, text, className) {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  if (className) el.className = className;
+  parent.append(el);
+  return el;
+}
+
+for (const s of schedules) {
+  const date = parseDate(s.날짜);
+  const li = add(document.getElementById("list"), "li");
+
+  const time = add(li, "time", date ? `${formatDate(date)} ${s.시각}` : DATE_ERROR);
+  if (date) time.dateTime = `${s.날짜}T${s.시각}`;
+  add(li, "span", `${s.시설} ${s.점검}`, "name");
+
+  const statusClass = STATUS_CLASS.get(s.이용);
+  add(li, "p", statusClass ? s.이용 : "이용 여부를 확인해 주세요", `status ${statusClass || ""}`);
+  add(li, "p", s.설명, "detail");
+
+  const dl = add(li, "dl");
+  for (const [label, value] of [
+    ["담당 부서", s.부서],
+    ["다음 정기 점검", date ? formatDate(sixMonthsLater(date)) : DATE_ERROR]
+  ]) {
+    const row = add(dl, "div");
+    add(row, "dt", label);
+    add(row, "dd", value);
+  }
+}
+</script>
+</body>
+</html>
